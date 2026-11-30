@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+*.pyc
+
+# Large scientific data
+*.npz
+*.h5
+*.hdf5
+
+# Raw input data
+data/raw/
