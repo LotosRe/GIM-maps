@@ -1,0 +1,98 @@
+ПАМЯТКА ПО НАСТРОЙКАМ TID И РЕКОНСТРУКЦИИ
+
+tid_localized.py и tid_global.py
+  amplitude                 Масштаб в TECU. У пятна знак задаёт повышение или понижение. None отключает TID.
+  period / period_unit      Длина волны. "deg" — градусы, "km" — километры.
+  center_lon                Начальная долгота центра пакета или нулевой фазы.
+  dynamic / speed_m_s       Движение и скорость, м/с. В global волна идёт вдоль долготы.
+  ionosphere_height_km      Высота слоя для перевода километров и скорости в углы.
+  formation_time_s          Длительность роста от опорной эпохи, с. None или 0 отключает рост.
+  formation_profile         Явный закон роста: linear, half_cosine или exponential.
+  time_s                    Время одного кадра относительно опорной эпохи, с.
+  time_start_s              Время первого кадра серии, с. Для серии time_s = None.
+  time_step_s / n_time_steps Шаг в секундах и число кадров серии.
+  background_mode           static фиксирует фон первого кадра, dynamic меняет его с UTC.
+  ionex_path / map_index     Файл IONEX или список файлов и индекс опорной карты с нуля.
+  output_dir                Каталог PNG, численных NPZ и provenance JSON.
+
+Только tid_localized.py
+  localized                 True включает локальный профиль, False — глобальную синусоиду.
+  tid_shape                 "sine" — полосы, "gaussian_anomaly" — пятно,
+                            "plume" — шлейф, "radial_wave" — кольца.
+  local_geometry            spherical — движение по сфере. equatorial_template — сдвиг
+                            экваториального шаблона по карте с обрезкой у полюсов.
+  center_lat                Начальная широта центра, градусы.
+  propagation_azimuth_deg   Азимут: 0° север, 90° восток. При движении задаётся явно.
+  halfwidth_parallel_deg    Полуширина пакета вдоль движения, градусы.
+  halfwidth_perp_deg        Полуширина поперёк движения, градусы.
+  gaussian_edge_nsigma      Форма огибающей. Больше значение — сильнее спад к краю.
+  data_dir                  Базовая папка для составного пути ionex_path.
+
+Шлейф (plume)
+  plume_axis_points         Точки оси (широта°, долгота°, амплитуда TECU, ширина км).
+                            Две точки дают прямой шлейф по дуге, три и более — изогнутый.
+                            Амплитуда и ширина меняются линейно по длине оси.
+  plume_end_taper_km        Длина плавного спада на обоих концах, км.
+  Поворот оси               dynamic, speed_m_s и propagation_azimuth_deg задают перенос
+                            всей оси от первой точки. Используются GEO-координаты.
+  Амплитуда                 Числовой amplitude включает шлейф. Масштаб задают вершины,
+                            а закон формирования умножает их вклад на общий g(t).
+
+Кольца (radial_wave)
+  center_lat / center_lon   Координаты неподвижного источника в GEO.
+  radial_sigma_km           Радиальная ширина гауссовой огибающей, км.
+  radial_phase_deg          Начальная фаза, градусы.
+  radial_phase_speed_m_s    Радиальная скорость фронтов, м/с.
+  radial_group_speed_m_s    Скорость максимума огибающей, м/с. 0 — фиксированная огибающая.
+  radial_initial_radius_km  Радиус максимума при t=0, км. Для фиксированной огибающей 0.
+  radial_taper_inner_nsigma Начало плавного спада в единицах radial_sigma_km. По умолчанию 2.
+  radial_taper_outer_nsigma Полное обнуление от этого порога. По умолчанию 3.
+  Движение                  phase и group speed независимы. Для кадров явно укажите время
+                            или серию. Используются прежние period, period_unit и g(t).
+
+Только tid_global.py
+  lat_range_deg             Границы широтной полосы, включая края. None — вся сетка.
+  lon_range_deg             Границы по долготе. (170, -170) — область через ±180°, None — все.
+                            Для всех долгот период должен давать целое число волн за 360°.
+                            Допустимая длина волны — 360°/N или 2π·R/N км при целом N ≥ 1.
+
+gim_reconstruct.py
+  mode                      spatial — пространственная регуляризация, temporal — совместные
+                            решения по времени, sh_geo / sh_solar_gm — обычные SH в GEO / Solar-GM.
+  basis_implementation      lsq_g — матрица pyshtools.LSQ_G, spharm_lm — прежний вычислитель.
+  lmax                      Максимальная степень SH. Обычные SH и spatial с lambda_reg=0
+                            используют степень 15.
+  lambda_reg                Сила пространственного штрафа. 0 отключает его.
+  sigma                     Параметр связи соседних коэффициентов в temporal, TECU.
+  coefficient_step_minutes  Шаг временных узлов, 15, 30 или 60 мин.
+  map_path                  Численный NPZ GIM+TID или список файлов.
+  target_epoch_utc          Целевая UTC. None берёт UTC кадра (frame_epoch_utc) в режимах одной карты.
+                            Исходная эпоха фона хранится отдельно (source_epoch_utc).
+                            Явная UTC применяется ко всем строкам списка. В temporal
+                            значение "all" выводит все основные эпохи.
+  observations              grid_static — фиксированная маска, grid_dynamic — маска по эпохам,
+                            ipp_points — наблюдения в исходных точках IPP.
+  observation_files         NPZ покрытия для grid_static или HDF5 ROTI для режимов с IPP.
+  ipp_outside_latitude_fraction_limit  Порог доли IPP за широтами GIM. Ниже порога
+                            исключаются только внешние точки. 0.10 — 10%, None — строгий отказ.
+  context_map_paths         Соседние карты для расчёта temporal, вне итоговой панели.
+  start_epoch_utc / end_epoch_utc   Границы расчётного окна temporal, UTC.
+  output_dir                Корневая папка результатов. --config читает настройки из JSON.
+                            --stage preflight проверяет входы, --stage validate --run
+                            проверяет сохранённый результат, --stage run выполняет расчёт.
+
+render_comparison.py
+  inputs / grid             Пути к готовым изображениям или таблица путей в JSON.
+                            null в grid — пустая ячейка.
+  output / columns          Итоговый PNG и число столбцов для inputs.
+  patterns / recursive     Шаблоны файлов в папках и поиск во вложенных папках.
+  sort                      natural учитывает номера, name сортирует по имени.
+  gap / margin              Промежуток между ячейками и внешние поля, пиксели.
+  background                Цвет панели или transparent.
+  cell_size                 Размер ячейки [ширина, высота] или None для исходных размеров.
+  labels                    Подписи по именам файлов.
+  title                     Заголовок всей панели.
+  column_titles / row_titles  Подписи столбцов и строк, по одной на каждый.
+  font / font_size          Файл шрифта TTF/OTF и размер.
+  dpi / overwrite           Метаданные печати и разрешение замены существующего файла.
+  --config / --dry-run      Настройки из JSON и проверка раскладки без записи панели.
