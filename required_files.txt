@@ -1,0 +1,13 @@
+ФАЙЛЫ ДЛЯ ЗАПУСКА ГЕНЕРАТОРА TID
+
+tid_injector.py — общее ядро генератора.
+tid_global.py — настройки и запуск глобальной синусоиды.
+tid_localized.py — настройки и запуск локальных форм.
+Файл IONEX (.INX или .INX.gz) — исходная GEO-сетка, эпохи и значения фона GIM.
+Проверенный пример IONEX — COD0OPSFIN_20240010000_01D_01H_GIM.INX.gz.
+
+Поместите три скрипта в одну папку. В выбранном скрипте задайте
+ionex_path (путь к IONEX) и output_dir (папку для PNG и NPZ).
+
+Зависимости Python — numpy и matplotlib.
+tid_parameters.txt — памятка по настройкам.
